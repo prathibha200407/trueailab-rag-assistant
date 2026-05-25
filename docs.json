@@ -1,0 +1,14 @@
+[
+  {
+    "title": "Artificial Intelligence",
+    "content": "Artificial Intelligence is a field of computer science focused on creating systems capable of performing tasks that normally require human intelligence."
+  },
+  {
+    "title": "Machine Learning",
+    "content": "Machine Learning is a subset of AI that enables systems to learn from data and improve performance without explicit programming."
+  },
+  {
+    "title": "Deep Learning",
+    "content": "Deep Learning uses neural networks with multiple layers to process complex patterns in data such as images, audio, and text."
+  }
+] 

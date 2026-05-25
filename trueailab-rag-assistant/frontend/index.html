@@ -1,0 +1,692 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TRUEAILAB RAG Assistant</title>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --bg2: #111833;
+      --card: rgba(17, 24, 51, 0.72);
+      --card-strong: rgba(18, 26, 55, 0.92);
+      --text: #eef2ff;
+      --muted: #a7b0d6;
+      --line: rgba(255, 255, 255, 0.08);
+      --accent: #8b5cf6;
+      --accent2: #22d3ee;
+      --user: linear-gradient(135deg, #8b5cf6, #6366f1);
+      --bot: rgba(255, 255, 255, 0.06);
+      --shadow: 0 20px 60px rgba(0, 0, 0, 0.35);
+      --radius: 24px;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at top left, rgba(139, 92, 246, 0.30), transparent 30%),
+        radial-gradient(circle at top right, rgba(34, 211, 238, 0.22), transparent 28%),
+        radial-gradient(circle at bottom, rgba(99, 102, 241, 0.18), transparent 30%),
+        linear-gradient(180deg, #090d1b 0%, #0b1020 50%, #080b16 100%);
+      overflow: hidden;
+    }
+
+    .app {
+      height: 100vh;
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 20px;
+      gap: 16px;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 16px 18px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: rgba(9, 13, 27, 0.55);
+      backdrop-filter: blur(18px);
+      box-shadow: var(--shadow);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      min-width: 0;
+    }
+
+    .logo {
+      width: 48px;
+      height: 48px;
+      border-radius: 16px;
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      color: white;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      box-shadow: 0 12px 30px rgba(139, 92, 246, 0.35);
+      flex: none;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: clamp(1.1rem, 1.8vw, 1.5rem);
+      letter-spacing: 0.2px;
+      line-height: 1.1;
+    }
+
+    .brand p {
+      margin: 4px 0 0;
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+
+    .actions {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .pill {
+      border: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--text);
+      padding: 10px 14px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: transform 0.2s ease, background 0.2s ease, border-color 0.2s ease;
+      font-weight: 600;
+    }
+
+    .pill:hover {
+      transform: translateY(-1px);
+      border-color: rgba(255, 255, 255, 0.16);
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    .hero {
+      display: grid;
+      grid-template-columns: 1.2fr 0.8fr;
+      gap: 16px;
+      min-height: 0;
+    }
+
+    .panel {
+      border: 1px solid var(--line);
+      background: var(--card);
+      backdrop-filter: blur(20px);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      min-height: 0;
+    }
+
+    .chat-panel {
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      min-height: 0;
+    }
+
+    .panel-head {
+      padding: 16px 18px;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .panel-head .title {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .panel-head h2 {
+      margin: 0;
+      font-size: 1rem;
+    }
+
+    .panel-head span {
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    .status {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      color: #c4f7d4;
+      font-size: 0.88rem;
+      padding: 8px 12px;
+      border-radius: 999px;
+      background: rgba(34, 197, 94, 0.12);
+      border: 1px solid rgba(34, 197, 94, 0.22);
+      white-space: nowrap;
+    }
+
+    .status-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #22c55e;
+      box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.35);
+      animation: pulse 1.8s infinite;
+    }
+
+    @keyframes pulse {
+      0% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.35); }
+      70% { box-shadow: 0 0 0 14px rgba(34, 197, 94, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0); }
+    }
+
+    .chat {
+      padding: 18px;
+      overflow-y: auto;
+      scroll-behavior: smooth;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      min-height: 0;
+    }
+
+    .message {
+      display: flex;
+      gap: 12px;
+      align-items: flex-end;
+      max-width: 92%;
+      animation: pop 0.25s ease-out;
+    }
+
+    @keyframes pop {
+      from { opacity: 0; transform: translateY(6px) scale(0.99); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .message.user {
+      margin-left: auto;
+      flex-direction: row-reverse;
+    }
+
+    .avatar {
+      width: 38px;
+      height: 38px;
+      border-radius: 14px;
+      flex: none;
+      display: grid;
+      place-items: center;
+      font-size: 0.95rem;
+      font-weight: 700;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .user .avatar {
+      background: var(--user);
+      color: white;
+    }
+
+    .bot .avatar {
+      background: rgba(255, 255, 255, 0.08);
+      color: #dbeafe;
+    }
+
+    .bubble {
+      padding: 14px 16px;
+      border-radius: 18px;
+      line-height: 1.6;
+      font-size: 0.98rem;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      white-space: pre-wrap;
+      word-wrap: break-word;
+      overflow-wrap: anywhere;
+    }
+
+    .user .bubble {
+      background: var(--user);
+      color: white;
+      border-bottom-right-radius: 6px;
+      box-shadow: 0 14px 34px rgba(99, 102, 241, 0.26);
+    }
+
+    .bot .bubble {
+      background: var(--bot);
+      color: var(--text);
+      border-bottom-left-radius: 6px;
+    }
+
+    .meta {
+      margin-top: 6px;
+      font-size: 0.75rem;
+      color: rgba(255, 255, 255, 0.68);
+      display: flex;
+      gap: 10px;
+      padding: 0 4px;
+    }
+
+    .typing {
+      display: inline-flex;
+      gap: 5px;
+      align-items: center;
+    }
+
+    .typing span {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.8);
+      animation: bounce 1s infinite ease-in-out;
+    }
+
+    .typing span:nth-child(2) { animation-delay: 0.12s; }
+    .typing span:nth-child(3) { animation-delay: 0.24s; }
+
+    @keyframes bounce {
+      0%, 80%, 100% { transform: translateY(0); opacity: 0.5; }
+      40% { transform: translateY(-4px); opacity: 1; }
+    }
+
+    .composer {
+      padding: 16px;
+      border-top: 1px solid var(--line);
+      background: rgba(9, 13, 27, 0.52);
+    }
+
+    .composer-inner {
+      display: flex;
+      gap: 12px;
+      align-items: flex-end;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 20px;
+      padding: 12px;
+    }
+
+    textarea {
+      width: 100%;
+      resize: none;
+      border: 0;
+      outline: none;
+      background: transparent;
+      color: var(--text);
+      font: inherit;
+      min-height: 24px;
+      max-height: 140px;
+      line-height: 1.6;
+    }
+
+    textarea::placeholder {
+      color: #8b93bb;
+    }
+
+    .send {
+      border: 0;
+      cursor: pointer;
+      color: white;
+      font-weight: 700;
+      padding: 12px 18px;
+      border-radius: 16px;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      box-shadow: 0 14px 30px rgba(139, 92, 246, 0.28);
+      transition: transform 0.2s ease, filter 0.2s ease;
+      flex: none;
+      min-width: 108px;
+    }
+
+    .send:hover { transform: translateY(-1px); filter: brightness(1.05); }
+    .send:disabled { opacity: 0.65; cursor: not-allowed; transform: none; }
+
+    .sidebar {
+      display: grid;
+      gap: 16px;
+      align-content: start;
+    }
+
+    .card {
+      padding: 18px;
+      border-radius: var(--radius);
+      background: var(--card-strong);
+      border: 1px solid var(--line);
+      box-shadow: var(--shadow);
+    }
+
+    .card h3 {
+      margin: 0 0 10px;
+      font-size: 1rem;
+    }
+
+    .card p, .card li {
+      color: var(--muted);
+      line-height: 1.7;
+      font-size: 0.95rem;
+    }
+
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .chip {
+      border: 1px solid rgba(255, 255, 255, 0.10);
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--text);
+      padding: 10px 12px;
+      border-radius: 999px;
+      font-size: 0.88rem;
+      cursor: pointer;
+      transition: transform 0.2s ease, background 0.2s ease;
+    }
+
+    .chip:hover { transform: translateY(-1px); background: rgba(255, 255, 255, 0.08); }
+
+    .footer-note {
+      text-align: center;
+      color: rgba(255, 255, 255, 0.45);
+      font-size: 0.85rem;
+      padding-bottom: 4px;
+    }
+
+    .sources {
+      margin-top: 10px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .source-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      color: #d9e1ff;
+      font-size: 0.8rem;
+    }
+
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #22d3ee;
+    }
+
+    @media (max-width: 980px) {
+      body { overflow: auto; }
+      .app { height: auto; min-height: 100vh; }
+      .hero { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 640px) {
+      .app { padding: 12px; gap: 12px; }
+      .topbar { flex-direction: column; align-items: stretch; }
+      .actions { justify-content: flex-start; }
+      .message { max-width: 100%; }
+      .composer-inner { flex-direction: column; align-items: stretch; }
+      .send { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="logo">T</div>
+        <div>
+          <h1>TRUEAILAB RAG Assistant</h1>
+          <p>Modern GenAI chat UI with retrieval-based answers</p>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button class="pill" id="newChatBtn">New Chat</button>
+        <button class="pill" id="clearBtn">Clear History</button>
+      </div>
+    </header>
+
+    <main class="hero">
+      <section class="panel chat-panel">
+        <div class="panel-head">
+          <div class="title">
+            <h2>Chat</h2>
+            <span>Ask questions from your document knowledge base</span>
+          </div>
+          <div class="status"><span class="status-dot"></span> Ready</div>
+        </div>
+
+        <div class="chat" id="chat"></div>
+
+        <div class="composer">
+          <div class="composer-inner">
+            <textarea id="messageInput" placeholder="Ask something like: What is machine learning?" rows="1"></textarea>
+            <button class="send" id="sendBtn">Send</button>
+          </div>
+        </div>
+      </section>
+
+      <aside class="sidebar">
+        <div class="card">
+          <h3>What this app does</h3>
+          <p>
+            It searches your uploaded documents using embeddings, retrieves the most relevant chunks,
+            and sends them into the LLM prompt for grounded answers.
+          </p>
+          <div class="chips">
+            <button class="chip" data-prompt="What is artificial intelligence?">AI</button>
+            <button class="chip" data-prompt="Explain machine learning simply.">ML</button>
+            <button class="chip" data-prompt="What is deep learning?">Deep Learning</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>Features</h3>
+          <ul>
+            <li>Session-based chat memory</li>
+            <li>Auto-scroll chat view</li>
+            <li>LocalStorage session persistence</li>
+            <li>Loading indicator while answering</li>
+          </ul>
+        </div>
+
+        <div class="card">
+          <h3>Retrieved sources</h3>
+          <div id="sourceBox" class="sources">
+            <span class="source-badge"><span class="dot"></span> Will appear after a question</span>
+          </div>
+        </div>
+      </aside>
+    </main>
+
+    <div class="footer-note">Built for TRUEAILAB • RAG + Embeddings + Chat UI</div>
+  </div>
+
+  <script>
+    const chat = document.getElementById('chat');
+    const input = document.getElementById('messageInput');
+    const sendBtn = document.getElementById('sendBtn');
+    const newChatBtn = document.getElementById('newChatBtn');
+    const clearBtn = document.getElementById('clearBtn');
+    const sourceBox = document.getElementById('sourceBox');
+
+    const STORAGE_KEY = 'trueailab_rag_session_id';
+    const HISTORY_KEY = 'trueailab_rag_ui_history';
+
+    let sessionId = localStorage.getItem(STORAGE_KEY) || `session_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+    localStorage.setItem(STORAGE_KEY, sessionId);
+
+    const initialMessage = {
+      role: 'assistant',
+      text: 'Hey! Ask me anything from the document set. I will use retrieval-based answers.',
+      time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+    };
+
+let messages = JSON.parse(localStorage.getItem(HISTORY_KEY) || 'null') || [initialMessage];
+    renderAll();
+
+    function saveHistory() {
+      localStorage.setItem(HISTORY_KEY, JSON.stringify(messages));
+      localStorage.setItem(STORAGE_KEY, sessionId);
+    }
+
+    function formatTime() {
+      return new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    }
+
+    function addMessage(role, text, isTyping = false) {
+      const wrap = document.createElement('div');
+      wrap.className = `message ${role}`;
+
+      const avatar = document.createElement('div');
+      avatar.className = 'avatar';
+      avatar.textContent = role === 'user' ? 'You' : 'AI';
+
+      const body = document.createElement('div');
+
+      const bubble = document.createElement('div');
+      bubble.className = 'bubble';
+
+      if (isTyping) {
+        bubble.innerHTML = '<div class="typing"><span></span><span></span><span></span></div>';
+      } else {
+        bubble.textContent = text;
+      }
+
+      const meta = document.createElement('div');
+      meta.className = 'meta';
+      meta.innerHTML = `<span>${formatTime()}</span><span>${role === 'user' ? 'Sent' : 'Assistant'}</span>`;
+
+      body.appendChild(bubble);
+      body.appendChild(meta);
+
+      wrap.appendChild(avatar);
+      wrap.appendChild(body);
+      chat.appendChild(wrap);
+      chat.scrollTop = chat.scrollHeight;
+
+      return { wrap, bubble, meta };
+    }
+
+    function renderAll() {
+      chat.innerHTML = '';
+      messages.forEach(msg => addMessage(msg.role, msg.text));
+      updateSources([]);
+      chat.scrollTop = chat.scrollHeight;
+    }
+
+    function updateSources(sources) {
+      sourceBox.innerHTML = '';
+
+      if (!sources || !sources.length) {
+        sourceBox.innerHTML = '<span class="source-badge"><span class="dot"></span> Will appear after a question</span>';
+        return;
+      }
+
+      sources.forEach(source => {
+        const el = document.createElement('span');
+        el.className = 'source-badge';
+        el.innerHTML = `<span class="dot"></span> ${source.title} • ${(source.score ?? 0).toFixed(3)}`;
+        sourceBox.appendChild(el);
+      });
+    }
+
+    function autoGrow() {
+      input.style.height = 'auto';
+      input.style.height = Math.min(input.scrollHeight, 140) + 'px';
+    }
+
+    input.addEventListener('input', autoGrow);
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        sendMessage();
+      }
+    });
+
+    async function sendMessage(textOverride = null) {
+      const text = (textOverride ?? input.value).trim();
+      if (!text) return;
+
+      messages.push({ role: 'user', text, time: formatTime() });
+      saveHistory();
+      addMessage('user', text);
+      input.value = '';
+      autoGrow();
+
+      sendBtn.disabled = true;
+      const typing = addMessage('assistant', '', true);
+
+      try {
+        const response = await fetch('http://127.0.0.1:8000/api/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            message: text,
+            session_id: sessionId
+          })
+        });
+
+        const data = await response.json();
+        typing.wrap.remove();
+
+        const answer = data.response || 'No response returned.';
+        messages.push({ role: 'assistant', text: answer, time: formatTime() });
+        addMessage('assistant', answer);
+        updateSources(data.sources || []);
+        saveHistory();
+      } catch (error) {
+        typing.wrap.remove();
+        const fallback = 'Something went wrong while connecting to the backend.';
+        messages.push({ role: 'assistant', text: fallback, time: formatTime() });
+        addMessage('assistant', fallback);
+        updateSources([]);
+        saveHistory();
+      } finally {
+        sendBtn.disabled = false;
+        input.focus();
+      }
+    }
+
+    sendBtn.addEventListener('click', () => sendMessage());
+
+    document.querySelectorAll('.chip').forEach(chip => {
+      chip.addEventListener('click', () => {
+        input.value = chip.dataset.prompt;
+        autoGrow();
+        input.focus();
+      });
+    });
+
+    newChatBtn.addEventListener('click', () => {
+      sessionId = `session_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+      localStorage.setItem(STORAGE_KEY, sessionId);
+      messages = [initialMessage];
+      saveHistory();
+      renderAll();
+      input.focus();
+    });
+
+    clearBtn.addEventListener('click', () => {
+      messages = [initialMessage];
+      saveHistory();
+      renderAll();
+      input.focus();
+    });
+
+    input.focus();
+  </script>
+</body>
+</html>
